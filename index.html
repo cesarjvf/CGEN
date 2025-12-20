@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador Avanzado de Configuración Mihomo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+        .verificando::after {
+            display: inline-block;
+            animation: dots 1.4s infinite;
+            content: '.';
+        }
+        :root {
+            --bg-color: #000000;
+            --text-color: #ffffff;
+            --border-color: #ffffff;
+            --muted-text-color: #a0a0a0;
+            --button-bg-color: #ffffff;
+            --button-text-color: #000000;
+            --input-bg-color: #1a1a1a;
+            --status-bg-color: var(--input-bg-color); /* Mismo color que el fondo del input */
+            --toggle-bg-off: #525252;
+            --toggle-bg-on: #10B981; /* Tailwind green-500 */
+        }
+        .light-mode {
+            --bg-color: #f5f5f5;
+            --text-color: #000000;
+            --border-color: #000000;
+            --muted-text-color: #525252;
+            --button-bg-color: #000000;
+            --button-text-color: #ffffff;
+            --input-bg-color: #ffffff;
+            --status-bg-color: var(--input-bg-color); /* Mismo color que el fondo del input en modo claro también */
+            --toggle-bg-off: #cccccc;
+            --toggle-bg-on: #10B981; /* Tailwind green-500 */
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .high-contrast-border { border-color: var(--border-color); }
+        .high-contrast-button {
+            background-color: var(--button-bg-color);
+            color: var(--button-text-color);
+            /* Transiciones para el color del botón */
+            transition: background-color 0.3s, color 0.3s, opacity 0.3s;
+        }
+        .high-contrast-button:disabled {
+            opacity: 0.5; /* Opacidad para el estado desactivado */
+            cursor: not-allowed;
+        }
+        .input-area {
+            background-color: var(--input-bg-color);
+            border-color: var(--border-color);
+            color: var(--text-color);
+        }
+        .muted-text { color: var(--muted-text-color); }
+        /* Nuevos estilos para el contenedor de estado */
+        .status-box {
+            background-color: var(--status-bg-color);
+            border: 2px solid var(--border-color); /* Borde que coincide con el tema */
+            border-radius: 0.5rem; /* Bordes redondeados */
+            padding: 0.75rem 1.5rem; /* Espaciado interno */
+            max-width: 70%; /* Menos ancho */
+            margin-left: auto; /* Centrar */
+            margin-right: auto; /* Centrar */
+            margin-bottom: 1.5rem; /* Espacio con el área de entrada */
+            font-size: 1rem; /* Tamaño de fuente más pequeño */
+            display: flex; /* Para centrar contenido */
+            align-items: center; /* Para centrar contenido verticalmente */
+            justify-content: center; /* Para centrar contenido horizontalmente */
+            text-align: center; /* Alinear texto al centro */
+            min-height: 3rem; /* Altura mínima para el cuadro */
+        }
+        .toggle-switch {
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+            background-color: var(--toggle-bg-off);
+            border-radius: 14px;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .toggle-switch:before {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 24px;
+            height: 24px;
+            background-color: var(--button-bg-color);
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+        .toggle-checkbox:checked + .toggle-switch {
+            background-color: var(--toggle-bg-on);
+        }
+        .toggle-checkbox:checked + .toggle-switch:before {
+            transform: translateX(22px);
+        }
+        .toggle-checkbox {
+            display: none;
+        }
+        .advanced-options {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .option-group {
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            transition: opacity 0.3s; /* Transición para la opacidad */
+        }
+        .disabled-option {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .option-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+        .option-details {
+            display: none;
+        }
+        /* Estilos para los nuevos botones de modo de conexión */
+        .mode-button {
+            background-color: var(--input-bg-color);
+            border: 2px solid var(--border-color);
+            color: var(--text-color);
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+        .mode-button.active {
+            background-color: var(--toggle-bg-on); /* Color verde cuando está activo */
+            border-color: var(--toggle-bg-on); /* Borde verde cuando está activo */
+            color: white;
+        }
+        .mode-status-box {
+            background-color: var(--input-bg-color);
+            border: 2px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            max-width: 50%;
+            margin-left: auto;
+            margin-right: auto;
+            margin-top: 1rem;
+            font-size: 1.125rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 3rem;
+            font-weight: bold;
+        }
+        .text-green-300 {
+            color: #d1fae5; /* Verde claro para un buen contraste */
+        }
+    </style>
+</head>
+<body class="dark-mode flex items-center justify-center min-h-screen p-4">
+    <div class="w-full max-w-5xl relative">
+        <button id="theme-toggle" class="absolute top-4 right-4 text-2xl muted-text hover:text-white">
+            <i class="fas fa-sun"></i>
+        </button>
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold">Generador de Configuración Mihomo</h1>
+            <p class="muted-text mt-2">Introduce tus enlaces para generar una configuración Mihomo limpia y validada.</p>
+        </div>
+        <div id="status-container" class="status-box"></div>
+        <div>
+            <textarea id="proxy-links"
+                class="w-full min-h-\[12rem\] border-2 rounded-lg p-4 transition duration-200 input-area"
+                placeholder="Pega tu enlace vless / vmess / trojan aquí..."
+            ></textarea>
+        </div>
+        
+        <!-- Selección de Modo de Conexión -->
+        <div class="mt-6">
+            <h2 class="text-xl font-bold text-center mb-4">Modo de Conexión</h2>
+            <div class="flex justify-center space-x-4">
+                <button id="tun-btn" class="mode-button active">TUN</button>
+                <button id="tproxy-btn" class="mode-button">TPROXY</button>
+            </div>
+            <div id="mode-status-container" class="mode-status-box text-green-300 mt-4">
+                TUN activado
+            </div>
+        </div>
+        <!-- Fin de la sección -->
+
+        <!-- Controles de Opciones Avanzadas -->
+        <div class="my-6 advanced-options">
+            <!-- Sección de ALPN -->
+            <div id="alpn-option-group" class="option-group disabled-option">
+                <div class="option-toggle">
+                    <span class="text-lg font-bold">Activar ALPN</span>
+                    <input type="checkbox" id="alpn-toggle" class="toggle-checkbox" disabled>
+                    <label for="alpn-toggle" class="toggle-switch"></label>
+                </div>
+                <div id="alpn-details" class="option-details">
+                    <select id="alpn-select" class="w-full border-2 rounded-lg p-2 input-area">
+                        <option value="h2" selected>h2</option>
+                        <option value="h2,http/1.1">h2, http/1.1</option>
+                        <option value="http/1.1">http/1.1</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Sección de Client Fingerprint -->
+            <div id="client-fingerprint-option-group" class="option-group disabled-option">
+                <div class="option-toggle">
+                    <span class="text-lg font-bold">Activar Client Fingerprint</span>
+                    <input type="checkbox" id="client-fingerprint-toggle" class="toggle-checkbox" disabled>
+                    <label for="client-fingerprint-toggle" class="toggle-switch"></label>
+                </div>
+                <div id="client-fingerprint-details" class="option-details">
+                    <select id="client-fingerprint-select" class="w-full border-2 rounded-lg p-2 input-area">
+                        <option value="chrome" selected>Chrome</option>
+                        <option value="firefox">Firefox</option>
+                        <option value="safari">Safari</option>
+                        <option value="ios">iOS</option>
+                        <option value="android">Android</option>
+                        <option value="random">Aleatorio</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Sección de DNS (NUEVO) -->
+            <div id="dns-option-group" class="option-group disabled-option">
+                <div class="option-toggle">
+                    <span class="text-lg font-bold">DNS</span>
+                    <input type="checkbox" id="dns-toggle" class="toggle-checkbox" disabled>
+                    <label for="dns-toggle" class="toggle-switch"></label>
+                </div>
+                <div id="dns-details" class="option-details">
+                    <select id="dns-select" class="w-full border-2 rounded-lg p-2 input-area">
+                        <option value="google" selected>Google</option>
+                        <option value="cloudflare">Cloudflare</option>
+                    </select>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="my-6 flex flex-col sm:flex-row gap-4 justify-center">
+            <button id="generate-btn" class="high-contrast-button font-bold py-4 px-8 rounded-lg transition duration-200 text-xl flex-1">
+                Generar Configuración
+            </button>
+            <button id="copy-btn" class="high-contrast-button font-bold py-4 px-8 rounded-lg transition duration-200 text-xl flex-1" disabled>
+                <i id="copy-icon" class="fas fa-clipboard mr-2"></i>
+                <span id="copy-text">Copiar</span>
+            </button>
+        </div>
+        <div class="mt-0">
+            <div class="w-full min-h-\[24rem\] border-2 rounded-lg relative input-area">
+                <pre class="overflow-auto h-full p-4"><code id="output-config" class="text-sm whitespace-pre-wrap break-all"></code></pre>
+            </div>
+        </div>
+    </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const generateBtn = document.getElementById('generate-btn');
+        const copyBtn = document.getElementById('copy-btn');
+        const proxyLinksInput = document.getElementById('proxy-links');
+        const outputConfig = document.getElementById('output-config');
+        const statusContainer = document.getElementById('status-container');
+        const copyText = document.getElementById('copy-text');
+        const copyIcon = document.getElementById('copy-icon');
+        const themeToggle = document.getElementById('theme-toggle');
+
+        // Elementos de la nueva sección de modo de conexión
+        const tunBtn = document.getElementById('tun-btn');
+        const tproxyBtn = document.getElementById('tproxy-btn');
+        const modeStatusContainer = document.getElementById('mode-status-container');
+        let selectedMode = 'tun'; // Estado inicial: TUN
+
+        // Nuevos elementos de la UI
+        const alpnOptionGroup = document.getElementById('alpn-option-group');
+        const alpnToggle = document.getElementById('alpn-toggle');
+        const alpnDetails = document.getElementById('alpn-details');
+        const alpnSelect = document.getElementById('alpn-select');
+
+        const clientFingerprintOptionGroup = document.getElementById('client-fingerprint-option-group');
+        const clientFingerprintToggle = document.getElementById('client-fingerprint-toggle');
+        const clientFingerprintDetails = document.getElementById('client-fingerprint-details');
+        const clientFingerprintSelect = document.getElementById('client-fingerprint-select');
+        
+        // Elementos de la nueva sección DNS
+        const dnsOptionGroup = document.getElementById('dns-option-group');
+        const dnsToggle = document.getElementById('dns-toggle');
+        const dnsDetails = document.getElementById('dns-details');
+        const dnsSelect = document.getElementById('dns-select');
+
+        let validProxies = [];
+        let validationTimeout;
+        const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        
+        generateBtn.disabled = true;
+        copyBtn.disabled = true;
+        
+        function updateModeStatus(mode) {
+            modeStatusContainer.textContent = `${mode.toUpperCase()} activado`;
+        }
+
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('light-mode');
+            document.body.classList.toggle('dark-mode');
+            const isLight = document.body.classList.contains('light-mode');
+            themeToggle.innerHTML = isLight ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
+        });
+
+        function setupToggleLogic(toggle, details) {
+            toggle.addEventListener('change', () => {
+                if (toggle.checked) {
+                    details.style.display = 'block';
+                } else {
+                    details.style.display = 'none';
+                }
+            });
+        }
+        setupToggleLogic(alpnToggle, alpnDetails);
+        setupToggleLogic(clientFingerprintToggle, clientFingerprintDetails);
+        setupToggleLogic(dnsToggle, dnsDetails); // Lógica toggle para DNS
+        
+        tunBtn.addEventListener('click', () => {
+            selectedMode = 'tun';
+            tunBtn.classList.add('active');
+            tproxyBtn.classList.remove('active');
+            updateModeStatus(selectedMode);
+        });
+        tproxyBtn.addEventListener('click', () => {
+            selectedMode = 'tproxy';
+            tproxyBtn.classList.add('active');
+            tunBtn.classList.remove('active');
+            updateModeStatus(selectedMode);
+        });
+        
+        updateModeStatus(selectedMode);
+
+        function toggleAdvancedOptionsState(isTlsAvailable) {
+            if (isTlsAvailable) {
+                alpnOptionGroup.classList.remove('disabled-option');
+                alpnToggle.disabled = false;
+                clientFingerprintOptionGroup.classList.remove('disabled-option');
+                clientFingerprintToggle.disabled = false;
+            } else {
+                alpnOptionGroup.classList.add('disabled-option');
+                alpnToggle.disabled = true;
+                alpnToggle.checked = false;
+                alpnDetails.style.display = 'none';
+                
+                clientFingerprintOptionGroup.classList.add('disabled-option');
+                clientFingerprintToggle.disabled = true;
+                clientFingerprintToggle.checked = false;
+                clientFingerprintDetails.style.display = 'none';
+            }
+        }
+        
+        // Nueva función para habilitar/deshabilitar DNS independientemente de TLS
+        function toggleDnsOptionsState(isValid) {
+            if (isValid) {
+                dnsOptionGroup.classList.remove('disabled-option');
+                dnsToggle.disabled = false;
+            } else {
+                dnsOptionGroup.classList.add('disabled-option');
+                dnsToggle.disabled = true;
+                dnsToggle.checked = false;
+                dnsDetails.style.display = 'none';
+            }
+        }
+        
+        proxyLinksInput.addEventListener('input', () => {
+            generateBtn.disabled = true;
+            copyBtn.disabled = true;
+            outputConfig.textContent = '';
+            clearTimeout(validationTimeout);
+            const links = proxyLinksInput.value.trim().split('\n').filter(link => link.trim() !== '');
+            if (links.length === 0) {
+                setStatus('', 'clear');
+                validProxies = [];
+                generateBtn.disabled = true;
+                toggleAdvancedOptionsState(false);
+                toggleDnsOptionsState(false); // Deshabilitar DNS
+                return;
+            }
+            setStatus('⏳ Verificando enlace...', 'loading');
+            validationTimeout = setTimeout(() => {
+                const results = links.map((link, index) => parseAndValidateLink(link, index));
+                const errors = results.filter(r => r.errors.length > 0);
+                const warnings = results.filter(r => r.warnings.length > 0);
+                
+                validProxies = results.filter(r => r.errors.length === 0).map(r => r.proxy);
+
+                const isTlsAvailable = validProxies.some(p => p.tls);
+                toggleAdvancedOptionsState(isTlsAvailable);
+                toggleDnsOptionsState(validProxies.length > 0); // Habilitar DNS si hay proxies válidos
+                
+                if (errors.length > 0) {
+                    const errorMessage = errors.map(e => e.errors.join('; ')).join(' | ');
+                    setStatus(`❌ Error: ${errorMessage}`, 'error');
+                    generateBtn.disabled = true;
+                } else if (validProxies.length > 0) {
+                    if (warnings.length > 0) {
+                        const warningMessage = warnings.map(w => w.warnings.join('; ')).join(' | ');
+                        setStatus(`⚠️ Verificación terminada. ${warningMessage}`, 'warning');
+                    } else {
+                        setStatus('✅ Enlace válido. Listo para generar.', 'success');
+                    }
+                    generateBtn.disabled = false;
+                } else {
+                    setStatus('❌ No se encontraron enlaces válidos para generar.', 'error');
+                    generateBtn.disabled = true;
+                }
+            }, 500);
+        });
+        
+        generateBtn.addEventListener('click', () => {
+            if (validProxies.length > 0) {
+                const yamlConfig = generateYaml(validProxies);
+                outputConfig.textContent = yamlConfig;
+                setStatus('✅ ¡Configuración generada con éxito!', 'success');
+                copyBtn.disabled = false;
+            } else {
+                setStatus('❌ No hay enlaces válidos para generar.', 'error');
+                copyBtn.disabled = true;
+            }
+        });
+
+        copyBtn.addEventListener('click', () => {
+            if (outputConfig.textContent) {
+                const textarea = document.createElement('textarea');
+                textarea.value = outputConfig.textContent;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                copyText.textContent = '¡Copiado!';
+                copyIcon.className = 'fas fa-clipboard-check mr-2';
+                setTimeout(() => {
+                    copyText.textContent = 'Copiar';
+                    copyIcon.className = 'fas fa-clipboard mr-2';
+                }, 2000);
+            }
+        });
+        function setStatus(message, type) {
+            statusContainer.className = 'status-box';
+            
+            switch (type) {
+                case 'loading': statusContainer.classList.add('verificando', 'muted-text'); break;
+                case 'error': statusContainer.classList.add('text-red-300', 'font-semibold'); break;
+                case 'warning': statusContainer.classList.add('text-yellow-300', 'font-semibold'); break;
+                case 'success': statusContainer.classList.add('text-green-300', 'font-semibold'); break;
+                default: break;
+            }
+            statusContainer.innerHTML = message;
+        }
+
+        function parseAndValidateLink(link, index) {
+            const result = { proxy: null, errors: [], warnings: [] };
+            
+            try {
+                let p;
+                if (link.startsWith('vless://')) p = parseVless(link, index, result);
+                else if (link.startsWith('vmess://')) p = parseVmess(link, index, result);
+                else if (link.startsWith('trojan://')) p = parseTrojan(link, index, result);
+                else {
+                    result.errors.push(`Enlace ${index + 1}: Protocolo no reconocido.`);
+                    return result;
+                }
+                
+                if (!p.server || typeof p.server !== 'string' || p.server.trim() === '') {
+                    result.errors.push(`Enlace ${index + 1}: Falta la dirección del servidor o es inválida.`);
+                }
+                if (!p.port || isNaN(p.port) || p.port < 1 || p.port > 65535) {
+                    result.errors.push(`Enlace ${index + 1}: Falta el puerto o es inválido (debe ser un número entre 1 y 65535).`);
+                }
+                if (p.type === 'vless' && (!p.uuid || !UUID_REGEX.test(p.uuid))) {
+                    result.errors.push(`Enlace ${index + 1}: UUID de VLESS inválido o faltante.`);
+                }
+                if (p.type === 'vmess' && (!p.uuid || !UUID_REGEX.test(p.uuid))) {
+                    result.errors.push(`Enlace ${index + 1}: UUID de VMess inválido o faltante.`);
+                }
+                if (p.type === 'trojan' && (!p.password || typeof p.password !== 'string' || p.password.trim() === '') || p.password === null) {
+                    result.errors.push(`Enlace ${index + 1}: Contraseña de Trojan inválida o faltante.`);
+                }
+                if (p.network === 'ws') {
+                    if (!p['ws-opts'] || !p['ws-opts'].path || !p['ws-opts'].headers || typeof p['ws-opts'].headers.Host !== 'string' || p['ws-opts'].headers.Host.trim() === '') {
+                        result.errors.push(`Enlace ${index + 1}: Opciones de WebSocket incompletas (path/host).`);
+                    }
+                    if (p['ws-opts'] && p['ws-opts'].path && !p['ws-opts'].path.startsWith('/')) {
+                        result.warnings.push(`Enlace ${index + 1}: La ruta de WebSocket debería empezar con '/'.`);
+                    }
+                } else if (p.network === 'grpc') {
+                    if (!p['grpc-opts'] || typeof p['grpc-opts']['grpc-service-name'] === 'undefined' || p['grpc-opts']['grpc-service-name'] === '') {
+                        result.errors.push(`Enlace ${index + 1}: Opciones de gRPC incompletas o serviceName vacío.`);
+                    }
+                } else if (p.network === 'http') {
+                     if (!p['http-opts'] || !p['http-opts'].path || !Array.isArray(p['http-opts'].path) || p['http-opts'].path.length === 0 || !p['http-opts'].headers || typeof p['http-opts'].headers.Host !== 'string' || p['http-opts'].headers.Host.trim() === '') {
+                        result.errors.push(`Enlace ${index + 1}: Opciones de HTTP incompletas (path/host).`);
+                    }
+                    if (p['http-opts'] && p['http-opts'].path && p['http-opts'].path.length > 0 && !p['http-opts'].path[0].startsWith('/')) {
+                        result.warnings.push(`Enlace ${index + 1}: La ruta de HTTP debería empezar con '/'.`);
+                    }
+                } else if (p.network === 'tcp') {
+                    if (p['ws-opts'] || p['grpc-opts'] || p['http-opts']) {
+                        result.warnings.push(`Enlace ${index + 1}: Opciones de transporte incompatibles detectadas para network: "tcp" y serán omitidas.`);
+                        delete p['ws-opts'];
+                        delete p['grpc-opts'];
+                        delete p['http-opts'];
+                    }
+                }
+                if (p.tls) {
+                    if (typeof p.servername === 'undefined' || p.servername.trim() === '') {
+                        result.warnings.push(`Enlace ${index + 1}: servername (SNI) recomendado para conexiones TLS.`);
+                    }
+                } else {
+                    if (p.servername) {
+                        result.warnings.push(`Enlace ${index + 1}: servername no aplica para conexiones sin TLS y será omitido.`);
+                        delete p.servername;
+                    }
+                    if (p['skip-cert-verify']) {
+                        result.warnings.push(`Enlace ${index + 1}: skip-cert-verify no aplica para conexiones sin TLS y será omitido.`);
+                        delete p['skip-cert-verify'];
+                    }
+                }
+                if (p.security === 'reality') {
+                    if (!p.pbk || !p.fp) {
+                        result.errors.push(`Enlace ${index + 1}: Faltan parámetros 'pbk' o 'fp' para Reality.`);
+                    }
+                    if (p.spx && !p.spx.startsWith('/')) {
+                        result.warnings.push(`Enlace ${index + 1}: La ruta 'spx' de Reality debería empezar con '/'.`);
+                    }
+                    if (p.flow) {
+                        result.warnings.push(`Enlace ${index + 1}: 'flow' no aplica para Reality y será omitido.`);
+                        delete p.flow;
+                    }
+                    if (p['packet-encoding']) {
+                        result.warnings.push(`Enlace ${index + 1}: 'packet-encoding' no aplica para Reality y será omitido.`);
+                        delete p['packet-encoding'];
+                    }
+                } else if (p.flow && p.flow.includes('xtls')) {
+                    if (!p['packet-encoding']) {
+                         result.warnings.push(`Enlace ${index + 1}: 'packet-encoding: xudp' es recomendado con VLESS XTLS.`);
+                         p['packet-encoding'] = 'xudp';
+                    }
+                } else {
+                    if (p.flow) {
+                        result.warnings.push(`Enlace ${index + 1}: 'flow' solo aplica a VLESS XTLS y será omitido.`);
+                        delete p.flow;
+                    }
+                    if (p['packet-encoding']) {
+                        result.warnings.push(`Enlace ${index + 1}: 'packet-encoding' solo aplica a VLESS XTLS/TCP y será omitido.`);
+                        delete p['packet-encoding'];
+                    }
+                }
+                result.proxy = p;
+            } catch (e) {
+                result.errors.push(`Enlace ${index + 1}: Formato de enlace inválido o error de parsing: ${e.message}`);
+            }
+            return result;
+        }
+        function parseVless(link, index, result) {
+            const url = new URL(link);
+            const params = new URLSearchParams(url.search);
+            const proxy = {
+                type: 'vless',
+                server: url.hostname,
+                port: parseInt(url.port, 10),
+                uuid: String(url.username || '').trim(),
+                network: params.get('type') || 'tcp'
+            };
+            let decodedName = decodeURIComponent(url.hash.substring(1));
+            if (decodedName) {
+                proxy.name = decodedName.replace(/ /g, '_');
+            } else {
+                proxy.name = `VLESS_${index + 1}_${url.hostname.replace(/ /g, '_')}`;
+            }
+            proxy.tls = false;
+            proxy.servername = undefined;
+            proxy['skip-cert-verify'] = undefined;
+            proxy.security = undefined;
+            const securityParam = params.get('security');
+            const tlsParam = params.get('tls');
+            const uriSni = params.get('sni');
+            const uriServername = params.get('servername');
+            if (securityParam === 'tls' || tlsParam === 'true' || securityParam === 'xtls' || securityParam === 'reality') {
+                proxy.tls = true;
+                proxy.servername = uriSni || uriServername || proxy.server;
+                const skipCertVerifyParam = params.get('skip-cert-verify');
+                if (skipCertVerifyParam === 'false') {
+                    proxy['skip-cert-verify'] = false;
+                } else {
+                    proxy['skip-cert-verify'] = true;
+                }
+            }
+            if (securityParam === 'reality') {
+                proxy.security = 'reality';
+                proxy.fp = params.get('fp');
+                proxy.pbk = params.get('pbk');
+                if (params.get('spx')) proxy.spx = params.get('spx');
+            }
+            if(params.get('flow')) proxy.flow = params.get('flow');
+            if(params.get('packet-encoding')) proxy['packet-encoding'] = params.get('packet-encoding');
+            if (proxy.network === 'ws' || proxy.network === 'grpc') {
+                proxy.udp = true;
+            } else if (proxy.network === 'tcp') {
+                if (proxy.security === 'reality' || (proxy.flow && proxy.flow.includes('xtls'))) {
+                    proxy.udp = true;
+                }
+            }
+            
+            if (proxy.network === 'ws') {
+                proxy['ws-opts'] = {
+                    path: params.get('path') || '/',
+                    headers: { Host: String(params.get('host') || proxy.server).trim() }
+                };
+            } else if (proxy.network === 'grpc') {
+                proxy['grpc-opts'] = { 'grpc-service-name': params.get('serviceName') || '' };
+            } else if (proxy.network === 'http') {
+                 proxy['http-opts'] = {
+                    path: [params.get('path') || '/'],
+                    headers: { Host: String(params.get('host') || proxy.server).trim() }
+                };
+                proxy.udp = true;
+            }
+            return proxy;
+        }
+        function parseVmess(link, index, result) {
+            let decoded;
+            try {
+                decoded = JSON.parse(atob(link.substring(8)));
+            } catch (e) {
+                result.errors.push('VMess: Enlace Base64 inválido.');
+                return {};
+            }
+            
+            const proxy = {
+                type: 'vmess',
+                server: decoded.add,
+                port: parseInt(decoded.port, 10),
+                uuid: String(decoded.id || '').trim(),
+                alterId: decoded.aid,
+                cipher: decoded.scy,
+                network: decoded.net || 'tcp'
+            };
+            let decodedPs = decoded.ps ? decodeURIComponent(decoded.ps) : '';
+            if (decodedPs) {
+                proxy.name = decodedPs.replace(/ /g, '_');
+            } else {
+                proxy.name = `VMess_${index + 1}_${decoded.add.replace(/ /g, '_')}`;
+            }
+            if (proxy.alterId === undefined || proxy.alterId === '') {
+                proxy.alterId = 0;
+                result.warnings.push(`VMess: Se asignó alterId=0 por defecto.`);
+            }
+            if (!proxy.cipher) {
+                proxy.cipher = 'auto';
+                result.warnings.push(`VMess: Se asignó cipher=auto por defecto.`);
+            }
+            proxy.tls = false;
+            proxy.servername = undefined;
+            proxy['skip-cert-verify'] = undefined;
+            if (decoded.tls === 'tls' || decoded.tls === 'true') {
+                proxy.tls = true;
+                proxy.servername = decoded.sni || proxy.server; 
+                const skipCertVerifyParam = decoded['skip-cert-verify'];
+                if (skipCertVerifyParam === 'false') {
+                    proxy['skip-cert-verify'] = false;
+                } else {
+                    proxy['skip-cert-verify'] = true;
+                }
+            }
+            if (proxy.network === 'ws' || proxy.network === 'http' || proxy.network === 'grpc') {
+                proxy.udp = true;
+            }
+            if (proxy.network === 'ws') {
+                proxy['ws-opts'] = {
+                    path: decoded.path || '/',
+                    headers: { Host: String(decoded.host || proxy.server).trim() }
+                };
+            } else if (proxy.network === 'http') {
+                proxy['http-opts'] = {
+                    path: [decoded.path || '/'],
+                    headers: { Host: String(decoded.host || proxy.server).trim() }
+                };
+            } else if (proxy.network === 'grpc') {
+                proxy['grpc-opts'] = { 'grpc-service-name': decoded.serviceName || '' };
+            }
+            return proxy;
+        }
+        function parseTrojan(link, index, result) {
+            const url = new URL(link);
+            const params = new URLSearchParams(url.search);
+            const proxy = {
+                type: 'trojan',
+                server: url.hostname,
+                port: parseInt(url.port, 10),
+                password: String(decodeURIComponent(url.username) || '').trim(),
+                network: params.get('type') || 'tcp',
+            };
+            let decodedName = decodeURIComponent(url.hash.substring(1));
+            if (decodedName) {
+                proxy.name = decodedName.replace(/ /g, '_');
+            } else {
+                proxy.name = `Trojan_${index + 1}_${url.hostname.replace(/ /g, '_')}`;
+            }
+            proxy.tls = false;
+            proxy.servername = undefined;
+            proxy['skip-cert-verify'] = undefined;
+            const hasTlsParam = params.get('tls') === 'true';
+            const securityParam = params.get('security');
+            const isReality = securityParam === 'reality';
+            const isTlsSecurity = securityParam === 'tls';
+            const uriSni = params.get('sni');
+            const uriServername = params.get('servername');
+            if (hasTlsParam || isTlsSecurity || isReality || url.port == 443) {
+                proxy.tls = true;
+                proxy.servername = uriSni || uriServername || proxy.server; 
+                const skipCertVerifyParam = params.get('skip-cert-verify');
+                if (skipCertVerifyParam === 'false') {
+                    proxy['skip-cert-verify'] = false;
+                } else {
+                    proxy['skip-cert-verify'] = true;
+                }
+            }
+            
+            if (isReality) {
+                proxy.security = 'reality';
+                proxy.fp = params.get('fp');
+                proxy.pbk = params.get('pbk');
+                if (params.get('spx')) proxy.spx = params.get('spx');
+            }
+            if (proxy.network === 'grpc') {
+                proxy.udp = true;
+            }
+            if (proxy.network === 'ws') {
+                proxy['ws-opts'] = {
+                    path: params.get('path') || '/',
+                    headers: { Host: String(params.get('host') || proxy.server).trim() }
+                };
+            } else if (proxy.network === 'grpc') {
+                proxy['grpc-opts'] = { 'grpc-service-name': params.get('serviceName') || '' };
+            }
+            return proxy;
+        }
+
+        function generateYaml(proxies) {
+            const generalConfig = `mode: rule
+allow-lan: true
+bind-address: "*"
+log-level: silent
+ipv6: false
+external-controller: 0.0.0.0:9090
+external-ui: /data/adb/box/clash/dashboard
+find-process-mode: off`;
+
+            let modeSpecificConfig = '';
+            if (selectedMode === 'tun') {
+                modeSpecificConfig = `
+tun:
+  enable: true
+  mtu: 1500
+  device: tun9
+  stack: system
+  dns-hijack:
+    - any:53
+    - tcp://any:53
+  auto-route: true
+  auto-detect-interface: true
+  exclude-package: []`;
+            } else if (selectedMode === 'tproxy') {
+                modeSpecificConfig = `
+tproxy-port: 9898
+redir-port: 9797
+listeners:
+  - name: tproxy-listener
+    type: tproxy
+    port: 9898
+    listen: 0.0.0.0
+    udp: true`;
+            }
+
+            // Lógica para DNS personalizada
+            let nsList = ['8.8.8.8', '1.1.1.1', '8.8.4.4', '1.0.0.1'];
+            let defaultNsList = ['8.8.8.8'];
+
+            if (dnsToggle.checked) {
+                if (dnsSelect.value === 'google') {
+                    nsList = ['8.8.8.8', '8.8.4.4'];
+                    defaultNsList = ['8.8.8.8'];
+                } else if (dnsSelect.value === 'cloudflare') {
+                    nsList = ['1.1.1.1', '1.0.0.1'];
+                    defaultNsList = ['1.1.1.1'];
+                }
+            }
+
+            const dnsConfig = `
+dns:
+  enable: true
+  ipv6: false
+  listen: 0.0.0.0:1053
+  use-hosts: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "*.lan"
+    - "*.ntp.*"
+  nameserver:
+${nsList.map(ns => `    - ${ns}`).join('\n')}
+  default-nameserver:
+${defaultNsList.map(ns => `    - ${ns}`).join('\n')}`;
+
+            let proxiesSection = 'proxies:\n';
+            const selectedAlpnValue = alpnToggle.checked ? alpnSelect.value : null;
+            const selectedAlpns = selectedAlpnValue ? selectedAlpnValue.split(',').map(s => s.trim()) : [];
+            const selectedClientFingerprint = clientFingerprintToggle.checked ? clientFingerprintSelect.value : null;
+            
+            proxies.forEach(p => {
+                proxiesSection += `  - name: "${p.name}"\n`;
+                proxiesSection += `    type: "${p.type}"\n`;
+                proxiesSection += `    server: "${p.server}"\n`;
+                proxiesSection += `    port: ${p.port}\n`;
+                if (p.uuid) proxiesSection += `    uuid: "${p.uuid}"\n`;
+                if (p.password) proxiesSection += `    password: "${p.password}"\n`;
+                if (p.alterId !== undefined) proxiesSection += `    alterId: ${p.alterId}\n`;
+                if (p.cipher) proxiesSection += `    cipher: "${p.cipher}"\n`;
+                if (p.network) proxiesSection += `    network: "${p.network}"\n`;
+                if (p.tls) {
+                    proxiesSection += `    tls: true\n`;
+                    if (p['skip-cert-verify'] !== undefined) proxiesSection += `    skip-cert-verify: ${p['skip-cert-verify']}\n`;
+                    if (p.type === 'trojan' && p.servername) {
+                        proxiesSection += `    sni: "${p.servername}"\n`;
+                    } else if (p.servername) {
+                        proxiesSection += `    servername: "${p.servername}"\n`;
+                    }
+                    if (selectedAlpns.length > 0) {
+                        proxiesSection += `    alpn:\n`;
+                        selectedAlpns.forEach(alpn => {
+                            proxiesSection += `      - "${alpn}"\n`;
+                        });
+                    }
+                    if (selectedClientFingerprint) {
+                        proxiesSection += `    client-fingerprint: "${selectedClientFingerprint}"\n`;
+                    }
+                }
+                if (p.udp) proxiesSection += `    udp: true\n`;
+                
+                if (p['ws-opts']) {
+                    proxiesSection += `    ws-opts:\n`;
+                    proxiesSection += `      path: "${p['ws-opts'].path}"\n`;
+                    proxiesSection += `      headers:\n`;
+                    proxiesSection += `        Host: "${p['ws-opts'].headers.Host}"\n`;
+                }
+                if (p['grpc-opts']) {
+                    proxiesSection += `    grpc-opts:\n`;
+                    proxiesSection += `      grpc-service-name: "${p['grpc-opts']['grpc-service-name']}"\n`;
+                }
+                if (p['http-opts']) {
+                    proxiesSection += `    http-opts:\n`;
+                    p['http-opts'].path.forEach(path => {
+                        proxiesSection += `        - "${path}"\n`;
+                    });
+                    proxiesSection += `      headers:\n`;
+                    proxiesSection += `        Host: "${p['http-opts'].headers.Host}"\n`;
+                }
+                if (p.flow) proxiesSection += `    flow: "${p.flow}"\n`;
+                if (p.security) {
+                    proxiesSection += `    security: "${p.security}"\n`;
+                    if (p.fp) proxiesSection += `    fp: "${p.fp}"\n`;
+                    if (p.pbk) proxiesSection += `    pbk: "${p.pbk}"\n`;
+                }
+                if (p.spx) proxiesSection += `    spx: "${p.spx}"\n`;
+                if (p['packet-encoding']) {
+                    proxiesSection += `    packet-encoding: "${p['packet-encoding']}"\n`;
+                }
+            });
+            const proxyNames = proxies.map(p => `"${p.name}"`).join('\n      - ');
+            const groupsAndRules = `
+
+proxy-groups:
+  - name: "auto"
+    type: select
+    proxies:
+      - ${proxyNames}
+
+rules:
+  - MATCH,auto`;
+
+            return `${generalConfig}\n\n${modeSpecificConfig.trim()}\n\n${dnsConfig.trim()}\n\n${proxiesSection.trim()}\n\n${groupsAndRules.trim()}`;
+        }
+    });
+    </script>
+</body>
+</html>
